@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konfliktlösung</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .conflict-group {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .conflict-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 0.5rem;
+        }
+
+        .conflict-header h2 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: #b91c1c;
+        }
+
+        .stats {
+            font-size: 0.9rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .student-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 0.5rem;
+        }
+
+        .student-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            background: #f8fafc;
+            border-radius: 4px;
+        }
+
+        .controls {
+            margin-top: 1rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-random {
+            background-color: #64748b;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .btn-random:hover {
+            background-color: #475569;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" style="max-width: 800px;">
+        <header>
+            <h1>⚠️ Konflikte gefunden</h1>
+            <p>Für folgende Kurse gibt es mehr Top-1 Wünsche als Plätze (Max. 10).<br>
+                Bitte wähle die Schüler aus, die den Platz <strong>sicher</strong> bekommen sollen.</p>
+        </header>
+
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <form action="/resolve" method="post">
+            {% for course, students in conflicts.items() %}
+            <div class="conflict-group" id="group-{{ loop.index }}">
+                <div class="conflict-header">
+                    <h2>{{ course }}</h2>
+                    <span class="stats">
+                        Gewählt: <span id="count-{{ loop.index }}">0</span> / 10
+                        (Anfragen: {{ students|length }})
+                    </span>
+                </div>
+
+                <div class="student-list">
+                    {% for student in students %}
+                    <label class="student-item">
+                        <input type="checkbox" name="priority_students_{{ course }}" value="{{ student }}"
+                            class="cb-{{ loop.index0 }}" onchange="updateCount(this, {{ loop.index }})">
+                        {{ student }}
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <div class="controls">
+                    <button type="button" class="btn-random"
+                        onclick="randomSelect({{ loop.index }}, {{ students|length }}, 10)">
+                        🎲 Zufällig 10 wählen
+                    </button>
+                    <button type="button" class="btn-random" onclick="clearSelect({{ loop.index }})">
+                        Leeren
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="actions">
+                <button type="submit" class="btn-primary">Auswahl bestätigen & Zuteilung starten</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function updateCount(checkbox, groupId) {
+            const group = document.getElementById('group-' + groupId);
+            const checkboxes = group.querySelectorAll('input[type="checkbox"]');
+            const checkedCount = Array.from(checkboxes).filter(cb => cb.checked).length;
+
+            document.getElementById('count-' + groupId).textContent = checkedCount;
+
+            if (checkedCount > 10) {
+                document.getElementById('count-' + groupId).style.color = "red";
+            } else {
+                document.getElementById('count-' + groupId).style.color = "";
+            }
+        }
+
+        function randomSelect(groupId, total, max) {
+            const group = document.getElementById('group-' + groupId);
+            const checkboxes = Array.from(group.querySelectorAll('input[type="checkbox"]'));
+
+            // Clear all
+            checkboxes.forEach(cb => cb.checked = false);
+
+            // Shuffle and select first 10
+            const shuffled = checkboxes.sort(() => 0.5 - Math.random());
+            const selected = shuffled.slice(0, max);
+
+            selected.forEach(cb => cb.checked = true);
+            updateCount(null, groupId);
+        }
+
+        function clearSelect(groupId) {
+            const group = document.getElementById('group-' + groupId);
+            const checkboxes = group.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(cb => cb.checked = false);
+            updateCount(null, groupId);
+        }
+    </script>
+</body>
+
+</html>

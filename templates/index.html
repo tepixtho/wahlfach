@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automatische Kurszuteilung</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Kurszuteilung</h1>
+            <p>Lade die Kursliste und die Wahlwünsche hoch, um die Zuteilung zu berechnen.</p>
+        </header>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="messages">
+                    {% for message in messages %}
+                        <div class="alert">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <main>
+            <form action="/upload" method="post" enctype="multipart/form-data" class="upload-form">
+                <div class="file-group">
+                    <label for="file_courses">
+                        <span class="label-text">1. Kurse-Zuteilung.xlsx</span>
+                        <span class="sub-text">Datei mit Kurskatalog & Schülerliste</span>
+                    </label>
+                    <input type="file" name="file_courses" id="file_courses" accept=".xlsx" required>
+                </div>
+
+                <div class="file-group">
+                    <label for="file_prefs">
+                        <span class="label-text">2. Wahlpflichtangebote.xlsx</span>
+                        <span class="sub-text">Datei mit den Antworten (Präferenzen)</span>
+                    </label>
+                    <input type="file" name="file_prefs" id="file_prefs" accept=".xlsx" required>
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn-primary">Zuteilung berechnen & herunterladen</button>
+                </div>
+            </form>
+        </main>
+        
+        <footer>
+            <p>&copy; 2024 Course Allocator</p>
+        </footer>
+    </div>
+</body>
+</html>
